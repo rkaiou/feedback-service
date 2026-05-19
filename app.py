@@ -55,3 +55,62 @@ def submit():
 
     flash('Спасибо за ваш отзыв!', 'success')
     return redirect(url_for('index'))
+
+# История
+
+@app.route('/history')
+def history():
+    """
+    Фильтры через query-параметры:
+      ?category=продукт&rating=5&date_from=2024-01-01&date_to=2024-12-31&page=1
+    """
+    query = Feedback.query
+
+    # фильтр: категория
+    cat = request.args.get('category')
+    if cat and cat in Feedback.ALLOWED_CATEGORIES:
+        query = query.filter_by(category=cat)
+
+    # фильтр: рейтинг
+    rating = request.args.get('rating', type=int)
+    if rating and 1 <= rating <= 5:
+        query = query.filter_by(rating=rating)
+
+    # фильтр: дата ОТ
+    date_from = request.args.get('date_from')
+    if date_from:
+        try:
+            dt = datetime.strptime(date_from, '%Y-%m-%d').replace(tzinfo=timezone.utc)
+            query = query.filter(Feedback.created_at >= dt)
+        except ValueError:
+            pass
+
+    # фильтр: дата ДО
+    date_to = request.args.get('date_to')
+    if date_to:
+        try:
+            dt = datetime.strptime(date_to, '%Y-%m-%d').replace(tzinfo=timezone.utc) + timedelta(days=1)
+            query = query.filter(Feedback.created_at < dt)
+        except ValueError:
+            pass
+
+    # сортировка: новые первыми
+    sort = request.args.get('sort', 'date_desc')
+    if sort == 'rating_desc':
+        query = query.order_by(Feedback.rating.desc(), Feedback.created_at.desc())
+    elif sort == 'rating_asc':
+        query = query.order_by(Feedback.rating.asc(), Feedback.created_at.desc())
+    else:
+        query = query.order_by(Feedback.created_at.desc())
+
+    # пагинация
+    page = request.args.get('page', 1, type=int)
+    per_page = 10
+    pagination = query.paginate(page=page, per_page=per_page, error_out=False)
+
+    return render_template(
+        'history.html',
+        feedbacks=pagination.items,
+        pagination=pagination,
+        filters=request.args,
+    )
