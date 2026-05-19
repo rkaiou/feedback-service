@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}История отзывов{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 24px;">История отзывов</h1>
+
+<!-- Фильтры -->
+<form class="filters" method="GET" action="{{ url_for('history') }}">
+    <div class="field">
+        <label>Категория</label>
+        <select name="category">
+            <option value="">Все</option>
+            <option value="услуга" {{ 'selected' if filters.get('category')=='услуга' }}>Услуга</option>
+            <option value="продукт" {{ 'selected' if filters.get('category')=='продукт' }}>Продукт</option>
+            <option value="сайт" {{ 'selected' if filters.get('category')=='сайт' }}>Сайт</option>
+        </select>
+    </div>
+    <div class="field">
+        <label>Рейтинг</label>
+        <select name="rating">
+            <option value="">Любой</option>
+            {% for r in range(5, 0, -1) %}
+                <option value="{{ r }}" {{ 'selected' if filters.get('rating')|string == r|string }}>{{ '★' * r }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field">
+        <label>Дата от</label>
+        <input type="date" name="date_from" value="{{ filters.get('date_from','') }}">
+    </div>
+    <div class="field">
+        <label>Дата до</label>
+        <input type="date" name="date_to" value="{{ filters.get('date_to','') }}">
+    </div>
+    <div class="field">
+        <label>Сортировка</label>
+        <select name="sort">
+            <option value="date_desc"   {{ 'selected' if filters.get('sort')=='date_desc' }}>Новые ↓</option>
+            <option value="rating_desc" {{ 'selected' if filters.get('sort')=='rating_desc' }}>Рейтинг ↓</option>
+            <option value="rating_asc"  {{ 'selected' if filters.get('sort')=='rating_asc' }}>Рейтинг ↑</option>
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary" style="height:42px;">Найти</button>
+</form>
+
+<!-- Результаты -->
+{% if feedbacks %}
+    {% for fb in feedbacks %}
+    <div class="feedback-item">
+        <div class="feedback-header">
+            <div class="feedback-meta">
+                <span class="badge badge-cat">{{ fb.category }}</span>
+                <span class="stars">
+                    {% for i in range(1, 6) %}
+                        <span class="star {{ 'active' if i <= fb.rating }}">★</span>
+                    {% endfor %}
+                </span>
+            </div>
+            <div>
+                <span class="author">{{ fb.author_name }}</span>
+                <span class="date">· {{ fb.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+        </div>
+        <div class="feedback-text">{{ fb.text }}</div>
+    </div>
+    {% endfor %}
+
+    <!-- Пагинация -->
+    {% if pagination.pages > 1 %}
+    <div class="pagination">
+        {% if pagination.has_prev %}
+            <a href="{{ url_for('history', page=pagination.prev_num, **filters) }}">←</a>
+        {% endif %}
+
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+                {% if p == pagination.page %}
+                    <span class="current">{{ p }}</span>
+                {% else %}
+                    <a href="{{ url_for('history', page=p, **filters) }}">{{ p }}</a>
+                {% endif %}
+            {% else %}
+                <span style="color:var(--text-dim)">…</span>
+            {% endif %}
+        {% endfor %}
+
+        {% if pagination.has_next %}
+            <a href="{{ url_for('history', page=pagination.next_num, **filters) }}">→</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+{% else %}
+    <div class="card" style="text-align:center; color:var(--text-dim); padding:48px;">
+        Отзывов не найдено. Попробуйте изменить фильтры.
+    </div>
+{% endif %}
+{% endblock %}

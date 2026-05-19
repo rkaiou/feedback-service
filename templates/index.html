@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}FeedbackHub — Главная{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>Ваше мнение <span>важно</span></h1>
+    <p>Оставьте отзыв, предложение или оценку — помогите нам стать лучше</p>
+</div>
+
+<div class="mini-stats">
+    <div class="mini-stat">
+        <div class="value">{{ total }}</div>
+        <div class="label">Всего отзывов</div>
+    </div>
+    <div class="mini-stat">
+        <div class="value">{{ avg_rating }} ★</div>
+        <div class="label">Средний рейтинг</div>
+    </div>
+    <div class="mini-stat">
+        <a href="{{ url_for('submit') }}" class="btn btn-primary" style="margin-top:8px">Оставить отзыв →</a>
+        <div class="label" style="margin-top:10px">Займёт 30 секунд</div>
+    </div>
+</div>
+
+{% if recent %}
+<div class="card">
+    <h2>Последние отзывы</h2>
+    {% for fb in recent %}
+    <div class="feedback-item">
+        <div class="feedback-header">
+            <div class="feedback-meta">
+                <span class="badge badge-cat">{{ fb.category }}</span>
+                <span class="stars">
+                    {% for i in range(1, 6) %}
+                        <span class="star {{ 'active' if i <= fb.rating }}">★</span>
+                    {% endfor %}
+                </span>
+            </div>
+            <div>
+                <span class="author">{{ fb.author_name }}</span>
+                <span class="date">· {{ fb.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+        </div>
+        <div class="feedback-text">{{ fb.text }}</div>
+    </div>
+    {% endfor %}
+    <div style="text-align:center; margin-top:16px;">
+        <a href="{{ url_for('history') }}" class="btn btn-outline">Все отзывы →</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

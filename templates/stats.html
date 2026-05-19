@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Статистика{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 24px;">Статистика</h1>
+
+<!-- Общие числа -->
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="number">{{ total }}</div>
+        <div class="desc">Всего отзывов</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ avg_all }} ★</div>
+        <div class="desc">Средний рейтинг</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ count_day }}</div>
+        <div class="desc">За сегодня</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ count_week }}</div>
+        <div class="desc">За неделю</div>
+    </div>
+    <div class="stat-card">
+        <div class="number">{{ count_month }}</div>
+        <div class="desc">За 30 дней</div>
+    </div>
+</div>
+
+<!-- По категориям -->
+<div class="card">
+    <h2>По категориям</h2>
+    {% if cat_stats %}
+        {% for cat, cnt, avg_r in cat_stats %}
+        <div class="feedback-item">
+            <div class="feedback-header">
+                <div class="feedback-meta">
+                    <span class="badge badge-cat">{{ cat }}</span>
+                    <span class="stars">
+                        {% for i in range(1, 6) %}
+                            <span class="star {{ 'active' if i <= (avg_r|round|int) }}">★</span>
+                        {% endfor %}
+                    </span>
+                </div>
+                <div>
+                    <span class="author">{{ cnt }} отзывов</span>
+                    <span class="date">· средний {{ avg_r }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color:var(--text-dim)">Нет данных</p>
+    {% endif %}
+</div>
+
+<!-- Распределение оценок -->
+<div class="card">
+    <h2>Распределение оценок</h2>
+    {% set max_count = rating_dist.values()|max if rating_dist.values()|max > 0 else 1 %}
+    {% for r in range(5, 0, -1) %}
+    <div class="bar-row">
+        <span class="bar-label">{{ r }}★</span>
+        <div class="bar-track">
+            <div class="bar-fill" style="width: {{ (rating_dist[r] / max_count * 100)|round }}%"></div>
+        </div>
+        <span class="bar-count">{{ rating_dist[r] }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

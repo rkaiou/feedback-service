@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Оставить отзыв{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:640px; margin:0 auto;">
+    <h2>Новый отзыв</h2>
+
+    <form method="POST" action="{{ url_for('submit') }}" id="feedbackForm">
+
+        <!-- Категория -->
+        <div class="field">
+            <label for="category">Категория</label>
+            <select name="category" id="category" required>
+                <option value="">— выберите —</option>
+                <option value="услуга">Услуга</option>
+                <option value="продукт">Продукт</option>
+                <option value="сайт">Сайт</option>
+            </select>
+        </div>
+
+        <!-- Рейтинг -->
+        <div class="field">
+            <label>Оценка</label>
+            <div class="star-input" id="starInput">
+                {% for i in range(1, 6) %}
+                    <span class="star" data-value="{{ i }}">★</span>
+                {% endfor %}
+            </div>
+            <input type="hidden" name="rating" id="ratingValue" value="0" required>
+        </div>
+
+        <!-- Текст -->
+        <div class="field">
+            <label for="text">Ваш отзыв / предложение</label>
+            <textarea name="text" id="text" placeholder="Расскажите подробнее…" required></textarea>
+        </div>
+
+        <!-- Имя -->
+        <div class="field" id="authorField">
+            <label for="author">Ваше имя</label>
+            <input type="text" name="author" id="author" placeholder="Иван Иванов">
+        </div>
+
+        <!-- Анонимность -->
+        <div class="field">
+            <label class="checkbox-row">
+                <input type="checkbox" name="anonymous" id="anonCheck">
+                Отправить анонимно
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%">Отправить отзыв</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// --- Звёзды ---
+const stars = document.querySelectorAll('#starInput .star');
+const ratingInput = document.getElementById('ratingValue');
+let currentRating = 0;
+
+stars.forEach(star => {
+    star.addEventListener('click', () => {
+        currentRating = parseInt(star.dataset.value);
+        ratingInput.value = currentRating;
+        updateStars();
+    });
+    star.addEventListener('mouseenter', () => highlightStars(parseInt(star.dataset.value)));
+    star.addEventListener('mouseleave', () => updateStars());
+});
+
+function highlightStars(n) {
+    stars.forEach(s => s.classList.toggle('selected', parseInt(s.dataset.value) <= n));
+}
+function updateStars() {
+    highlightStars(currentRating);
+}
+
+// --- Анонимность ---
+const anonCheck = document.getElementById('anonCheck');
+const authorField = document.getElementById('authorField');
+
+anonCheck.addEventListener('change', () => {
+    authorField.style.display = anonCheck.checked ? 'none' : 'block';
+});
+</script>
+{% endblock %}
