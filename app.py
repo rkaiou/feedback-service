@@ -21,3 +21,37 @@ def index():
     avg = db.session.query(func.avg(Feedback.rating)).scalar()
     avg_rating = round(avg, 1) if avg else 0
     return render_template('index.html', recent=recent, total=total, avg_rating=avg_rating)
+# Отправка отзыва
+
+@app.route('/submit', methods=['GET', 'POST'])
+def submit():
+    if request.method == 'GET':
+        return render_template('submit.html')
+
+    # сбор данных
+    category = request.form.get('category', '').strip()
+    text = request.form.get('text', '').strip()
+    rating = int(request.form.get('rating', 0))
+    is_anonymous = 'anonymous' in request.form
+    author_name = 'Аноним' if is_anonymous else request.form.get('author', '').strip() or 'Аноним'
+
+    # валидация
+    errors = Feedback.validate(category, text, rating)
+    if errors:
+        for e in errors:
+            flash(e, 'danger')
+        return render_template('submit.html'), 400
+
+    # сохранение
+    fb = Feedback(
+        category=category,
+        text=text,
+        rating=rating,
+        author_name=author_name,
+        is_anonymous=is_anonymous,
+    )
+    db.session.add(fb)
+    db.session.commit()
+
+    flash('Спасибо за ваш отзыв!', 'success')
+    return redirect(url_for('index'))
