@@ -163,3 +163,49 @@ def stats():
         cat_stats=cat_stats,
         rating_dist={i: rating_dist_dict.get(i, 0) for i in range(1, 6)},
     )
+# API (JSON)
+
+@app.route('/api/feedbacks', methods=['GET'])
+def api_feedbacks():
+    """Все отзывы в JSON — для внешних интеграций"""
+    items = Feedback.query.order_by(Feedback.created_at.desc()).limit(100).all()
+    return jsonify([f.to_dict() for f in items])
+
+
+@app.route('/api/feedbacks', methods=['POST'])
+def api_create_feedback():
+    """Создать отзыв через API"""
+    data = request.get_json(force=True)
+    category = data.get('category', '')
+    text = data.get('text', '')
+    rating = int(data.get('rating', 0))
+    is_anonymous = data.get('anonymous', False)
+    author = 'Аноним' if is_anonymous else data.get('author', 'Аноним')
+
+    errors = Feedback.validate(category, text, rating)
+    if errors:
+        return jsonify({'errors': errors}), 400
+
+    fb = Feedback(category=category, text=text, rating=rating,
+                  author_name=author, is_anonymous=is_anonymous)
+    db.session.add(fb)
+    db.session.commit()
+    return jsonify(fb.to_dict()), 201
+
+
+@app.route('/api/stats')
+def api_stats():
+    now = datetime.now(timezone.utc)
+    avg = db.session.query(func.avg(Feedback.rating)).scalar()
+    return jsonify({
+        'total': Feedback.query.count(),
+        'avg_rating': round(avg, 2) if avg else 0,
+        'today': Feedback.query.filter(Feedback.created_at >= now - timedelta(days=1)).count(),
+        'week': Feedback.query.filter(Feedback.created_at >= now - timedelta(weeks=1)).count(),
+    })
+
+
+# Запуск
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
