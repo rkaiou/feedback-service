@@ -114,3 +114,52 @@ def history():
         pagination=pagination,
         filters=request.args,
     )
+
+# Статистика
+
+@app.route('/stats')
+def stats():
+    now = datetime.now(timezone.utc)
+    day_ago = now - timedelta(days=1)
+    week_ago = now - timedelta(weeks=1)
+    month_ago = now - timedelta(days=30)
+
+    total = Feedback.query.count()
+    avg_all = db.session.query(func.avg(Feedback.rating)).scalar()
+    avg_all = round(avg_all, 2) if avg_all else 0
+
+    count_day = Feedback.query.filter(Feedback.created_at >= day_ago).count()
+    count_week = Feedback.query.filter(Feedback.created_at >= week_ago).count()
+    count_month = Feedback.query.filter(Feedback.created_at >= month_ago).count()
+
+    # средний рейтинг по категориям
+    cat_stats = (
+        db.session.query(
+            Feedback.category,
+            func.count(Feedback.id).label('cnt'),
+            func.round(func.avg(Feedback.rating), 2).label('avg_r'),
+        )
+        .group_by(Feedback.category)
+        .order_by(func.count(Feedback.id).desc())
+        .all()
+    )
+
+    # распределение оценок
+    rating_dist = (
+        db.session.query(Feedback.rating, func.count(Feedback.id))
+        .group_by(Feedback.rating)
+        .order_by(Feedback.rating)
+        .all()
+    )
+    rating_dist_dict = {r: c for r, c in rating_dist}
+
+    return render_template(
+        'stats.html',
+        total=total,
+        avg_all=avg_all,
+        count_day=count_day,
+        count_week=count_week,
+        count_month=count_month,
+        cat_stats=cat_stats,
+        rating_dist={i: rating_dist_dict.get(i, 0) for i in range(1, 6)},
+    )
